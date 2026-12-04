@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}任务 #{{ job.id }}{% endblock %}
+{% block body %}
+<div class="card">
+  <h1>任务 #{{ job.id }}
+    <span class="pill {{ job.status }}">{{ job.status }}</span>
+  </h1>
+  <p class="muted">创建于 {{ job.created_at }} · 更新于 {{ job.updated_at }}
+    · 试跑上限 {{ job.max_attempts }} · 单次超时 {{ job.timeout_seconds }}s</p>
+  <table>
+    <tr><th style="width:160px">目标用例</th>
+      <td class="mono">{{ job.target }}</td></tr>
+    <tr><th>原始前置顺序</th>
+      <td class="mono">{{ job.prefixes | join(' → ') if job.prefixes else '（无前置）' }}</td></tr>
+    {% if job.baseline_fingerprint %}
+    <tr><th>基线失败断言指纹</th>
+      <td><div class="fp mono">{{ job.baseline_fingerprint.location }}
+{{ job.baseline_fingerprint.exc_type }}: {{ job.baseline_fingerprint.message }}</div></td></tr>
+    {% endif %}
+    {% if job.shortest %}
+    <tr><th>最短复现序列</th>
+      <td>
+        <div class="seq mono">
+          {% for s in job.shortest %}
+            {% if s == job.target %}<span class="t">{{ s }}</span>
+            {% else %}{{ s }}{% endif %}{% if not loop.last %} → {% endif %}
+          {% endfor %}
+        </div>
+        <div class="muted">共 {{ job.shortest|length }} 个用例（含目标）</div>
+      </td></tr>
+    {% endif %}
+    {% if job.note %}<tr><th>说明</th><td>{{ job.note }}</td></tr>{% endif %}
+  </table>
+  {% if job.status in ('queued', 'running') %}
+  <p class="muted" id="pollHint">页面每 {{ (poll_ms / 1000)|round(1) }} 秒自动刷新…</p>
+  <script>setTimeout(() => location.reload(), {{ poll_ms }});</script>
+  {% endif %}
+</div>
+
+{% if job.verification %}
+<div class="card">
+  <h2>逐项验证（对保留前置逐个单删）</h2>
+  <p class="muted">只有所有删除都确认“未复现”，任务才会标记为
+    <code>reproduced</code>（即已逐项验证）。出现复现或未判定结果则该项不通过。</p>
+  <table>
+    <thead><tr><th>#</th><th>被删除的前置</th><th>删除后试跑判定</th>
+      <th>删除后是否仍复现</th><th>该前置是否必要</th></tr></thead>
+    <tbody>
+    {% for v in job.verification %}
+      <tr>
+        <td>{{ loop.index }}</td>
+        <td class="mono">{{ v.removed }}</td>
+        <td><span class="pill {{ v.verdict }}">{{ v.verdict }}</span></td>
+        <td>{{ '是（仍复现）' if v.reproduces_after_removal is true
+              else ('未复现' if v.reproduces_after_removal is false else '—') }}</td>
+        <td>
+          {% if v.necessary is true %}<span style="color:var(--ok)">必要，保留</span>
+          {% elif v.necessary is false %}<span style="color:var(--bad)">非必要</span>
+          {% else %}<span class="muted">未判定（预算不足或结果不稳定）</span>{% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+<div class="card">
+  <h2>试跑记录（{{ attempts|length }} 次）</h2>
+  <p class="legend">
+    <span><span class="pill reproduced">reproduced</span> 目标在原断言处失败</span>
+    <span><span class="pill not_reproduced">not_reproduced</span> 目标执行但未在原断言失败</span>
+    <span><span class="pill target_not_run">target_not_run</span> 目标未执行（未判定）</span>
+    <span><span class="pill crashed">crashed</span> 进程崩溃（未判定）</span>
+    <span><span class="pill timeout">timeout</span> 超时（未判定）</span>
+  </p>
+  <table>
+    <thead><tr><th>#</th><th>阶段</th><th>执行序列（同进程、新临时工作目录）</th>
+      <th>判定</th><th>目标结果</th><th>耗时</th><th>输出</th></tr></thead>
+    <tbody>
+    {% for a in attempts %}
+      <tr>
+        <td>{{ a.seq }}</td>
+        <td class="mono">{{ a.phase }}</td>
+        <td class="mono" style="max-width:380px">
+          {% for s in a.sequence %}
+            {% if s == job.target %}<span class="t">{{ s }}</span>
+            {% else %}{{ s }}{% endif %}{% if not loop.last %} → {% endif %}
+          {% endfor %}
+        </td>
+        <td><span class="pill {{ a.verdict }}">{{ a.verdict }}</span></td>
+        <td>
+          {{ a.target_outcome or '—' }}
+          {% if a.fingerprint %}
+            <div class="muted mono">{{ a.fingerprint.location }}</div>
+          {% endif %}
+        </td>
+        <td class="muted">{{ (a.duration_ms / 1000)|round(2) }}s</td>
+        <td><a class="btnlink" target="_blank"
+          href="{{ url_for('attempt_output', job_id=job.id, attempt_id=a.id) }}">查看</a>
+          <div class="muted mono" style="max-width:150px;overflow:hidden;text-overflow:ellipsis">
+            {{ a.workdir }}</div></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="card">
+  <h1>新建排查任务</h1>
+  <p class="muted">测试根目录：<code>{{ test_root }}</code> · 共发现
+    <strong>{{ test_ids|length }}</strong> 个 unittest 用例。
+    选择目标用例与前置用例（前置可调整相对顺序），填写试跑次数上限后提交。</p>
+
+  {% if not test_ids %}
+    <p style="color:var(--bad)">未在测试根目录发现任何用例，请检查
+      <code>DDM_TEST_ROOT</code> 与文件名匹配模式。</p>
+  {% endif %}
+
+  <form method="post" action="{{ url_for('create_job') }}">
+    <div class="builder">
+      <div>
+        <h2>① 可用用例（双击或点按钮加入前置）</h2>
+        <select id="pool" multiple size="16">
+          {% for tid in test_ids %}<option value="{{ tid }}">{{ tid }}</option>{% endfor %}
+        </select>
+        <div style="margin-top:8px">
+          <button class="secondary" type="button" onclick="addSelected()">加入前置 →</button>
+          <button class="secondary" type="button" onclick="addAll()">全部加入（按列表顺序）</button>
+        </div>
+      </div>
+      <div>
+        <h2>② 前置顺序（同进程内先于目标执行，可上下移动）</h2>
+        <div id="chips" class="chip-row">
+          <span class="muted" id="emptyHint">尚未选择前置用例</span>
+        </div>
+        <div style="margin-top:8px">
+          <button class="secondary" type="button" onclick="move(-1)">↑ 上移</button>
+          <button class="secondary" type="button" onclick="move(1)">↓ 下移</button>
+          <button class="secondary" type="button" onclick="removeSelected()">移除选中</button>
+          <button class="secondary" type="button" onclick="clearAll()">清空</button>
+        </div>
+        <input type="hidden" name="prefixes_order" id="prefixesOrder" value="">
+      </div>
+    </div>
+
+    <div class="form-grid">
+      <label class="field">③ 目标用例（必须选择）
+        <select name="target" class="single" required>
+          <option value="" disabled selected>-- 选择目标用例 --</option>
+          {% for tid in test_ids %}<option value="{{ tid }}">{{ tid }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="field">④ 试跑次数上限（1–500）
+        <input type="number" name="max_attempts" min="1" max="500"
+               value="{{ default_max }}" required>
+      </label>
+      <label class="field">⑤ 单次进程超时（秒，1–3600）
+        <input type="number" name="timeout_seconds" min="1" max="3600"
+               value="{{ default_timeout }}" required>
+      </label>
+    </div>
+    <button class="action" type="submit">提交并开始试跑</button>
+  </form>
+</div>
+
+<div class="card">
+  <h2>历史任务</h2>
+  {% if jobs %}
+  <table>
+    <thead><tr><th>#</th><th>目标用例</th><th>前置数</th><th>状态</th>
+      <th>最短序列长度</th><th>创建时间</th></tr></thead>
+    <tbody>
+    {% for j in jobs %}
+      <tr>
+        <td><a href="{{ url_for('job_detail', job_id=j.id) }}">{{ j.id }}</a></td>
+        <td class="mono">{{ j.target }}</td>
+        <td>{{ j.prefixes|length }}</td>
+        <td><span class="pill {{ j.status }}">{{ j.status }}</span></td>
+        <td>{{ j.shortest|length if j.shortest else '—' }}</td>
+        <td class="muted">{{ j.created_at }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p class="muted">暂无任务。</p>{% endif %}
+</div>
+
+<script>
+let order = [];
+let selectedChip = null;
+
+function sync() {
+  document.getElementById('prefixesOrder').value = order.join(',');
+  const box = document.getElementById('chips');
+  box.innerHTML = '';
+  if (order.length === 0) {
+    const s = document.createElement('span');
+    s.className = 'muted'; s.id = 'emptyHint';
+    s.textContent = '尚未选择前置用例';
+    box.appendChild(s);
+    return;
+  }
+  order.forEach((tid, i) => {
+    const chip = document.createElement('span');
+    chip.className = 'chip';
+    if (tid === selectedChip) chip.style.outline = '2px solid #2563eb';
+    chip.onclick = () => { selectedChip = tid; sync(); };
+    const pos = document.createElement('span');
+    pos.className = 'pos mono'; pos.textContent = (i + 1);
+    const name = document.createElement('span'); name.className = 'mono';
+    name.textContent = tid;
+    const x = document.createElement('button'); x.type = 'button';
+    x.textContent = '×'; x.title = '移除';
+    x.onclick = (e) => { e.stopPropagation(); removeOne(tid); };
+    chip.append(pos, name, x);
+    box.appendChild(chip);
+  });
+}
+function addSelected() {
+  const pool = document.getElementById('pool');
+  Array.from(pool.selectedOptions).forEach(o => {
+    if (!order.includes(o.value)) order.push(o.value);
+  });
+  sync();
+}
+function addAll() {
+  Array.from(document.getElementById('pool').options).forEach(o => {
+    if (!order.includes(o.value)) order.push(o.value);
+  });
+  sync();
+}
+function removeOne(tid) {
+  order = order.filter(x => x !== tid);
+  if (selectedChip === tid) selectedChip = null;
+  sync();
+}
+function removeSelected() { if (selectedChip) removeOne(selectedChip); }
+function clearAll() { order = []; selectedChip = null; sync(); }
+function move(dir) {
+  if (!selectedChip) return;
+  const i = order.indexOf(selectedChip);
+  const j = i + dir;
+  if (j < 0 || j >= order.length) return;
+  [order[i], order[j]] = [order[j], order[i]];
+  sync();
+}
+// 双击池中的用例直接加入
+document.getElementById('pool').addEventListener('dblclick', addSelected);
+sync();
+</script>
+{% endblock %}

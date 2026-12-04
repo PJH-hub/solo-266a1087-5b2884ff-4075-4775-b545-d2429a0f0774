@@ -1,0 +1,27 @@
+services:
+  minimizer:
+    build: .
+    image: unittest-order-minimizer:latest
+    ports:
+      - "8000:8000"
+    environment:
+      # Point these at your own test tree by overriding the variables in
+      # docker-compose.override.yml (see README.md, section "排查自己的用例").
+      DDM_TEST_ROOT: /workspace/samples/pollution
+      DDM_TEST_PATTERN: test_*.py
+      DDM_DB_PATH: /data/minimizer.db
+      DDM_DEFAULT_MAX_ATTEMPTS: "30"
+      DDM_RUN_TIMEOUT: "60"
+    volumes:
+      - minimizer-data:/data
+      # To investigate tests on your host, mount them (read-only is fine for
+      # discovery; test code itself is imported read-only):
+      # - ./my-project/tests:/tests:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  minimizer-data:

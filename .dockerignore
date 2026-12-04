@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+data/
+.git/
+selftests/
+*.db
+*.db-wal
+*.db-shm
+README.md
+run-local.sh
