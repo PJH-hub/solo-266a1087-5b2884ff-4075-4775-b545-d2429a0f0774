@@ -1,0 +1,5 @@
+[2026-12-04 08:10:32 +0000] [1099] [INFO] Starting gunicorn 27.0.1
+[2026-12-04 08:10:32 +0000] [1099] [INFO] Listening at: http://127.0.0.1:8013 (1099)
+[2026-12-04 08:10:32 +0000] [1099] [INFO] Using worker: gthread
+[2026-12-04 08:10:32 +0000] [1100] [INFO] Booting worker with pid: 1100
+[2026-12-04 08:10:32 +0000] [1099] [INFO] Control socket listening at /home/node/.gunicorn/gunicorn.ctl

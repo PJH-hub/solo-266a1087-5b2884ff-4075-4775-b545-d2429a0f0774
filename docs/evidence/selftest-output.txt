@@ -1,0 +1,29 @@
+test_baseline_not_reproduced_job_short_circuits (selftests.test_engine.EndToEndEngineTests.test_baseline_not_reproduced_job_short_circuits) ... ok
+test_budget_exhaustion_during_minimization (selftests.test_engine.EndToEndEngineTests.test_budget_exhaustion_during_minimization) ... ok
+test_full_minimization_and_itemwise_verification (selftests.test_engine.EndToEndEngineTests.test_full_minimization_and_itemwise_verification) ... ok
+test_order_is_preserved_and_pollution_reproduces (selftests.test_engine.RunnerSubprocessTests.test_order_is_preserved_and_pollution_reproduces) ... ok
+test_partial_prefix_does_not_pollute (selftests.test_engine.RunnerSubprocessTests.test_partial_prefix_does_not_pollute) ... ok
+test_target_alone_passes (selftests.test_engine.RunnerSubprocessTests.test_target_alone_passes) ... ok
+test_unknown_id_is_reported_missing (selftests.test_engine.RunnerSubprocessTests.test_unknown_id_is_reported_missing) ... ok
+test_crash_is_undetermined (selftests.test_engine.VerdictClassificationTests.test_crash_is_undetermined) ... ok
+test_reproduced_vs_not_reproduced_fingerprint_match (selftests.test_engine.VerdictClassificationTests.test_reproduced_vs_not_reproduced_fingerprint_match) ... ok
+test_timeout_is_undetermined (selftests.test_engine.VerdictClassificationTests.test_timeout_is_undetermined) ... ok
+test_cap_four_lists_confirmed_shortest_and_incomplete_verify (selftests.test_recovery.BudgetExhaustedPageTests.test_cap_four_lists_confirmed_shortest_and_incomplete_verify) ... ok
+test_recovery_banner_renders_on_job_page (selftests.test_recovery.BudgetExhaustedPageTests.test_recovery_banner_renders_on_job_page) ... ok
+test_pending_row_is_marked_interrupted_and_kept (selftests.test_recovery.RegistrationReconcileTests.test_pending_row_is_marked_interrupted_and_kept) ... ok
+test_old_volume_after_minimize_reuses_decided_scan (selftests.test_recovery.RestartResumeTests.test_old_volume_after_minimize_reuses_decided_scan)
+Persisted decisive verdicts are reused; only verify runs are new. ... ok
+test_old_volume_mid_minimization_replays_records (selftests.test_recovery.RestartResumeTests.test_old_volume_mid_minimization_replays_records)
+A DB written by the pre-recovery version (no checkpoint) resumes. ... ok
+test_resume_during_itemwise_verify_from_checkpoint (selftests.test_recovery.RestartResumeTests.test_resume_during_itemwise_verify_from_checkpoint)
+Kill after one verify item + during the second: reuse the item, ... ok
+test_startup_recovery_resumes_same_job_and_cap (selftests.test_recovery.RestartResumeTests.test_startup_recovery_resumes_same_job_and_cap) ... ok
+test_01_index_lists_discovered_ids (selftests.test_web.WebFlowTests.test_01_index_lists_discovered_ids) ... ok
+test_02_create_job_rejects_unknown_id (selftests.test_web.WebFlowTests.test_02_create_job_rejects_unknown_id) ... ok
+test_03_create_job_and_wait_for_minimized_result (selftests.test_web.WebFlowTests.test_03_create_job_and_wait_for_minimized_result) ... ok
+test_04_target_alone_job_is_not_reproduced (selftests.test_web.WebFlowTests.test_04_target_alone_job_is_not_reproduced) ... ok
+
+----------------------------------------------------------------------
+Ran 21 tests in 7.670s
+
+OK

@@ -1,0 +1,80 @@
+{
+  "terminal": {
+    "id": 1,
+    "target": "tests.test_d_billing.TestBillingReport.test_06_billing_report_has_no_account",
+    "prefixes_json": "[\"tests.test_a_noise.TestNoise.test_01_sanity\", \"tests.test_a_noise.TestNoise.test_02_string_ops\", \"tests.test_a_noise.TestNoise.test_03_resets_own_state\", \"tests.test_b_envsetup.TestEnvSetup.test_04_bootstraps_environment\", \"tests.test_c_account.TestAccountCreation.test_05_creates_account\"]",
+    "max_attempts": 40,
+    "timeout_seconds": 30,
+    "status": "reproduced",
+    "baseline_fingerprint_json": "{\"location\": \"tests/test_d_billing.py:18\", \"exc_type\": \"AssertionError\", \"message\": \"1 != 0 : billing report must start with zero accounts\", \"signature\": \"tests/test_d_billing.py:18|AssertionError|1 != 0 : billing report must start with zero accounts\"}",
+    "shortest_json": "[\"tests.test_b_envsetup.TestEnvSetup.test_04_bootstraps_environment\", \"tests.test_c_account.TestAccountCreation.test_05_creates_account\", \"tests.test_d_billing.TestBillingReport.test_06_billing_report_has_no_account\"]",
+    "verification_json": "[{\"removed\": \"tests.test_b_envsetup.TestEnvSetup.test_04_bootstraps_environment\", \"verdict\": \"not_reproduced\", \"reproduces_after_removal\": false, \"necessary\": true}, {\"removed\": \"tests.test_c_account.TestAccountCreation.test_05_creates_account\", \"verdict\": \"not_reproduced\", \"reproduces_after_removal\": false, \"necessary\": true}]",
+    "note": "Shortest reproducing sequence found and every retained prefix confirmed necessary by single deletion (single-deletion verification complete).",
+    "created_at": "2026-12-04T08:10:31+00:00",
+    "updated_at": "2026-12-04T08:10:33+00:00",
+    "checkpoint_json": "{\"version\": 2, \"stage\": \"done\", \"baseline_fingerprint\": {\"location\": \"tests/test_d_billing.py:18\", \"exc_type\": \"AssertionError\", \"message\": \"1 != 0 : billing report must start with zero accounts\", \"signature\": \"tests/test_d_billing.py:18|AssertionError|1 != 0 : billing report must start with zero accounts\"}, \"current\": [\"tests.test_b_envsetup.TestEnvSetup.test_04_bootstraps_environment\", \"tests.test_c_account.TestAccountCreation.test_05_creates_account\"], \"shortest_prefixes\": [\"tests.test_b_envsetup.TestEnvSetup.test_04_bootstraps_environment\", \"tests.test_c_account.TestAccountCreation.test_05_creates_account\"], \"verify_items\": [{\"removed\": \"tests.test_b_envsetup.TestEnvSetup.test_04_bootstraps_environment\", \"verdict\": \"not_reproduced\", \"reproduces_after_removal\": false, \"necessary\": true}, {\"removed\": \"tests.test_c_account.TestAccountCreation.test_05_creates_account\", \"verdict\": \"not_reproduced\", \"reproduces_after_removal\": false, \"necessary\": true}]}",
+    "recovery_info_json": "{\"reason\": \"process_restart\", \"interrupted_attempts\": 1, \"attempts_persisted\": 1, \"max_attempts\": 40, \"remaining_budget\": 39, \"message\": \"服务带原数据卷重启：任务 #1 上次停在 running。已落盘试跑 1 条（判定继续有效）；其中 1 条已登记但结果未落盘，标记为 interrupted 并各占 1 次预算（按未判定处理）。沿用任务号 #1 与试跑上限 40，从当前进度自动续跑。\", \"recovered_at\": \"2026-12-04T08:10:32+00:00\"}",
+    "restart_count": 1,
+    "verification_complete": 1
+  },
+  "attempts": [
+    {
+      "seq": 1,
+      "verdict": "interrupted",
+      "phase": "baseline"
+    },
+    {
+      "seq": 2,
+      "verdict": "reproduced",
+      "phase": "retry"
+    },
+    {
+      "seq": 3,
+      "verdict": "reproduced",
+      "phase": "minimize"
+    },
+    {
+      "seq": 4,
+      "verdict": "reproduced",
+      "phase": "minimize"
+    },
+    {
+      "seq": 5,
+      "verdict": "reproduced",
+      "phase": "minimize"
+    },
+    {
+      "seq": 6,
+      "verdict": "not_reproduced",
+      "phase": "minimize"
+    },
+    {
+      "seq": 7,
+      "verdict": "not_reproduced",
+      "phase": "minimize"
+    },
+    {
+      "seq": 8,
+      "verdict": "not_reproduced",
+      "phase": "itemwise-verify"
+    },
+    {
+      "seq": 9,
+      "verdict": "not_reproduced",
+      "phase": "itemwise-verify"
+    }
+  ],
+  "checks": {
+    "one interrupted row": true,
+    "interrupted is seq 1": true,
+    "recovery banner": true,
+    "banner mentions interrupted count 1": true,
+    "resume marker x1": true,
+    "same cap 40 shown": true,
+    "canonical shortest 04": true,
+    "verification complete": true,
+    "job reproduced": true,
+    "budget respected (<=40 rows)": true,
+    "interrupted legend rendered": true
+  }
+}

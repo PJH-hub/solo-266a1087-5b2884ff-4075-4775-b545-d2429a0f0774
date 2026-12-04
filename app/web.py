@@ -12,15 +12,43 @@ from . import config, database, discovery, engine
 worker_started = False
 _worker_lock = threading.Lock()
 
+VERDICT_LABELS = {
+    "reproduced": "复现：目标在原断言处失败",
+    "not_reproduced": "未复现",
+    "target_not_run": "目标未执行（未判定）",
+    "crashed": "进程崩溃（未判定）",
+    "timeout": "超时（未判定）",
+    "interrupted": "中断：重启时结果未落盘（未判定，占 1 次预算）",
+    "pending": "已登记，试跑进行中",
+    "skipped_budget": "预算不足，未执行",
+}
+
+PHASE_LABELS = {
+    "baseline": "基线（原顺序）",
+    "retry": "重试",
+    "minimize": "删减",
+    "itemwise-verify": "单删验证",
+}
+
 
 def _worker_loop() -> None:
+    # Boot-time recovery against the persistent data volume: reconcile
+    # registered-but-unfinished attempts and resume stale running jobs before
+    # serving the normal queued-job queue.
+    try:
+        stale_ids = engine.startup_recover()
+        for job_id in stale_ids:
+            engine.run_job(job_id)
+    except Exception as exc:  # never let recovery kill the worker
+        print(f"[worker] startup recovery error: {exc!r}", flush=True)
+
     while True:
         try:
             job = database.next_queued_job()
             if job is None:
                 time.sleep(0.5)
                 continue
-            engine.process_job(job)
+            engine.run_job(job["id"])
         except Exception as exc:  # never let the worker die silently
             print(f"[worker] unexpected error: {exc!r}", flush=True)
             time.sleep(1.0)
@@ -39,6 +67,14 @@ def create_app() -> Flask:
     app = Flask(__name__)
     database.init_db()
     ensure_worker()
+
+    @app.template_filter("verdict_label")
+    def verdict_label(value: str) -> str:
+        return VERDICT_LABELS.get(value or "", value or "")
+
+    @app.template_filter("phase_label")
+    def phase_label(value: str) -> str:
+        return PHASE_LABELS.get(value or "", value or "")
 
     @app.route("/")
     def index():
@@ -120,6 +156,16 @@ def _job_view(row) -> dict:
     view["verification"] = (
         json.loads(row["verification_json"]) if row["verification_json"] else None
     )
+    view["checkpoint"] = (
+        json.loads(row["checkpoint_json"]) if row["checkpoint_json"] else None
+    )
+    view["recovery"] = (
+        json.loads(row["recovery_info_json"]) if row["recovery_info_json"] else None
+    )
+    # SQLite returns the new INTEGER column as int; normalize for templates.
+    view["verification_complete"] = bool(row["verification_complete"]) if \
+        "verification_complete" in row.keys() else False
+    view["restart_count"] = row["restart_count"] if "restart_count" in row.keys() else 0
     return view
 
 

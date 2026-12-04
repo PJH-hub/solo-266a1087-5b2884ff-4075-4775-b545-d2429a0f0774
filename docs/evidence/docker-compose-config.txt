@@ -1,0 +1,40 @@
+name: workspace
+services:
+  minimizer:
+    build:
+      context: /workspace
+      dockerfile: Dockerfile
+    environment:
+      DDM_DB_PATH: /data/minimizer.db
+      DDM_DEFAULT_MAX_ATTEMPTS: "30"
+      DDM_RUN_TIMEOUT: "60"
+      DDM_TEST_PATTERN: test_*.py
+      DDM_TEST_ROOT: /workspace/samples/pollution
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/')
+      timeout: 5s
+      interval: 10s
+      retries: 5
+    image: unittest-order-minimizer:latest
+    networks:
+      default: null
+    ports:
+      - mode: ingress
+        target: 8000
+        published: "8000"
+        protocol: tcp
+    volumes:
+      - type: volume
+        source: minimizer-data
+        target: /data
+        volume: {}
+networks:
+  default:
+    name: workspace_default
+volumes:
+  minimizer-data:
+    name: workspace_minimizer-data

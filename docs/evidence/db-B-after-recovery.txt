@@ -1,0 +1,21 @@
+=== DB state B-after-recovery (/tmp/ddm-demo/vol-new/minimizer.db) ===
+job.id = 1
+job.status = reproduced
+job.max_attempts = 40
+job.restart_count = 1
+job.baseline_fingerprint_json = {"location": "tests/test_d_billing.py:18", "exc_type": "AssertionError", "message": "1 != 0 : billing report must start with zero accounts", "signature": "tests/test_d_billing.py:18|AssertionError|1 != 0 : billing report must start with zero accounts"}
+job.shortest_json = ["tests.test_b_envsetup.TestEnvSetup.test_04_bootstraps_environment", "tests.test_c_account.TestAccountCreation.test_05_creates_account", "tests.test_d_billing.TestBillingReport.test_06_billing_report_has_no_account"]
+job.verification_json = [{"removed": "tests.test_b_envsetup.TestEnvSetup.test_04_bootstraps_environment", "verdict": "not_reproduced", "reproduces_after_removal": false, "necessary": true}, {"removed": "tests.test_c_account.TestAccountCreation.test_05_creates_account", "verdict": "not_reproduced", "reproduces_after_removal": false, "necessary": true}]
+job.verification_complete = 1
+job.recovery_info_json = {"reason": "process_restart", "interrupted_attempts": 1, "attempts_persisted": 1, "max_attempts": 40, "remaining_budget": 39, "message": "服务带原数据卷重启：任务 #1 上次停在 running。已落盘试跑 1 条（判定继续有效）；其中 1 条已登记但结果未落盘，标记为 interrupted 并各占 1 次预算（按未判定处理）。沿用任务号 #1 与试跑上限 40，从当前进度自动续跑。", "recovered_at": "2026-12-04T08:10:32+00:00"}
+job.note = Shortest reproducing sequence found and every retained prefix confirmed necessary by single deletion (single-deletion verification complete).
+attempts (9):
+  id=1 seq=1 phase=baseline verdict=interrupted target_ran=0 Nonems seq=["tests.test_a_noise.TestNoise.test_01_sanity", "tests.test_a_noise.TestNoise.test_02_string_ops", "tests.test_a_noise.TestNoise.test_03_resets_own_state", "tests.test_b_envsetup.TestEnvSetup.test_04_
+  id=2 seq=2 phase=retry verdict=reproduced target_ran=1 77ms seq=["tests.test_a_noise.TestNoise.test_01_sanity", "tests.test_a_noise.TestNoise.test_02_string_ops", "tests.test_a_noise.TestNoise.test_03_resets_own_state", "tests.test_b_envsetup.TestEnvSetup.test_04_
+  id=3 seq=3 phase=minimize verdict=reproduced target_ran=1 57ms seq=["tests.test_a_noise.TestNoise.test_02_string_ops", "tests.test_a_noise.TestNoise.test_03_resets_own_state", "tests.test_b_envsetup.TestEnvSetup.test_04_bootstraps_environment", "tests.test_c_account.
+  id=4 seq=4 phase=minimize verdict=reproduced target_ran=1 57ms seq=["tests.test_a_noise.TestNoise.test_03_resets_own_state", "tests.test_b_envsetup.TestEnvSetup.test_04_bootstraps_environment", "tests.test_c_account.TestAccountCreation.test_05_creates_account", "test
+  id=5 seq=5 phase=minimize verdict=reproduced target_ran=1 55ms seq=["tests.test_b_envsetup.TestEnvSetup.test_04_bootstraps_environment", "tests.test_c_account.TestAccountCreation.test_05_creates_account", "tests.test_d_billing.TestBillingReport.test_06_billing_report
+  id=6 seq=6 phase=minimize verdict=not_reproduced target_ran=1 53ms seq=["tests.test_c_account.TestAccountCreation.test_05_creates_account", "tests.test_d_billing.TestBillingReport.test_06_billing_report_has_no_account"]
+  id=7 seq=7 phase=minimize verdict=not_reproduced target_ran=1 53ms seq=["tests.test_b_envsetup.TestEnvSetup.test_04_bootstraps_environment", "tests.test_d_billing.TestBillingReport.test_06_billing_report_has_no_account"]
+  id=8 seq=8 phase=itemwise-verify verdict=not_reproduced target_ran=1 53ms seq=["tests.test_c_account.TestAccountCreation.test_05_creates_account", "tests.test_d_billing.TestBillingReport.test_06_billing_report_has_no_account"]
+  id=9 seq=9 phase=itemwise-verify verdict=not_reproduced target_ran=1 55ms seq=["tests.test_b_envsetup.TestEnvSetup.test_04_bootstraps_environment", "tests.test_d_billing.TestBillingReport.test_06_billing_report_has_no_account"]

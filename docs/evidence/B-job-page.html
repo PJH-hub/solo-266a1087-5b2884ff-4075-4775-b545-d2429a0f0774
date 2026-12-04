@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>任务 #1</title>
+  <style>
+    :root {
+      --bg: #f6f7f9; --card: #fff; --line: #d9dde3; --ink: #1f2933;
+      --muted: #667085; --accent: #2563eb; --ok: #15803d; --bad: #b91c1c;
+      --warn: #b45309; --chip: #eef2ff;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, "Segoe UI", Roboto,
+      "Helvetica Neue", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg); color: var(--ink); line-height: 1.5; }
+    header { background: #111827; color: #fff; padding: 14px 24px; }
+    header a { color: #c7d2fe; text-decoration: none; margin-right: 16px; }
+    main { max-width: 1180px; margin: 24px auto; padding: 0 20px; }
+    .card { background: var(--card); border: 1px solid var(--line);
+      border-radius: 10px; padding: 18px 20px; margin-bottom: 20px; }
+    h1 { font-size: 20px; margin: 0 0 6px; }
+    h2 { font-size: 16px; margin: 0 0 12px; }
+    .muted { color: var(--muted); font-size: 13px; }
+    code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas,
+      monospace; font-size: 12.5px; }
+    table { border-collapse: collapse; width: 100%; font-size: 13px; }
+    th, td { border: 1px solid var(--line); padding: 7px 9px;
+      text-align: left; vertical-align: top; }
+    th { background: #f3f4f6; }
+    .pill { display: inline-block; padding: 2px 9px; border-radius: 999px;
+      font-size: 12px; font-weight: 600; white-space: nowrap; }
+    .pill.reproduced, .pill.verified_itemwise, .pill.reproduced_job {
+      background: #fee2e2; color: var(--bad); }
+    .pill.not_reproduced, .pill.pass { background: #dcfce7; color: var(--ok); }
+    .pill.timeout, .pill.crashed, .pill.target_not_run,
+    .pill.inconclusive, .pill.budget_exhausted, .pill.skipped_budget {
+      background: #fef3c7; color: var(--warn); }
+    .pill.interrupted { background: #ffedd5; color: #9a3412; }
+    .pill.pending { background: #dbeafe; color: #1d4ed8;
+      animation: ddm-pulse 1.2s ease-in-out infinite; }
+    .pill.recovered-resume { background: #dcfce7; color: var(--ok); }
+    .pill.queued, .pill.running { background: #dbeafe; color: var(--accent); }
+    .pill.failed { background: #e5e7eb; color: #374151; }
+    @keyframes ddm-pulse { 0%,100% { opacity: 1; } 50% { opacity: .45; } }
+    .badge-ok { display: inline-block; margin-left: 8px; padding: 2px 9px;
+      border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: #dcfce7; color: var(--ok); white-space: nowrap; }
+    .badge-warn { display: inline-block; margin-left: 8px; padding: 2px 9px;
+      border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: #fef3c7; color: var(--warn); white-space: nowrap; }
+    .recovery-banner { border: 1px solid #86efac; background: #f0fdf4; }
+    .recovery-banner h2 { color: var(--ok); }
+    .builder { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    select { width: 100%; min-height: 260px; }
+    .chip-row { display: flex; flex-wrap: wrap; gap: 6px; min-height: 42px;
+      border: 1px dashed var(--line); border-radius: 8px; padding: 8px; }
+    .chip { background: var(--chip); border: 1px solid #c7d2fe;
+      border-radius: 999px; padding: 3px 10px; font-size: 12px;
+      display: inline-flex; gap: 6px; align-items: center; }
+    .chip button { border: 0; background: transparent; cursor: pointer;
+      color: var(--bad); font-weight: 700; padding: 0; }
+    .chip .pos { color: var(--muted); }
+    button.action { background: var(--accent); color: #fff; border: 0;
+      border-radius: 8px; padding: 9px 18px; font-size: 14px; cursor: pointer; }
+    button.secondary { background: #fff; color: var(--accent);
+      border: 1px solid var(--accent); }
+    input[type=number], select.single { padding: 7px 9px; border: 1px solid
+      var(--line); border-radius: 8px; font-size: 14px; }
+    .form-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr));
+      gap: 14px; margin: 14px 0; }
+    label.field { display: flex; flex-direction: column; gap: 5px;
+      font-size: 13px; font-weight: 600; }
+    .seq { margin: 4px 0; }
+    .seq .t { color: var(--accent); font-weight: 700; }
+    .fp { background: #f9fafb; border: 1px solid var(--line); border-radius: 8px;
+      padding: 10px; font-size: 12.5px; white-space: pre-wrap; }
+    a.btnlink { font-size: 12px; }
+    .legend span { margin-right: 14px; font-size: 12px; color: var(--muted); }
+    pre.output { background: #0f172a; color: #e2e8f0; padding: 14px;
+      border-radius: 8px; overflow: auto; max-height: 480px; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <header>
+    <strong>unittest 顺序依赖最小化排查台</strong>
+    <span style="margin-left:20px"><a href="/">新建/列表</a></span>
+  </header>
+  <main>
+
+<div class="card recovery-banner">
+  <h2>🔄 重启后自动续跑 · 任务 #1（第 1 次恢复）</h2>
+  <p>服务带原数据卷重启：任务 #1 上次停在 running。已落盘试跑 1 条（判定继续有效）；其中 1 条已登记但结果未落盘，标记为 interrupted 并各占 1 次预算（按未判定处理）。沿用任务号 #1 与试跑上限 40，从当前进度自动续跑。</p>
+  <p class="muted">恢复时：已落盘试跑 <strong>1</strong> 条
+    · 中断登记 <strong>1</strong> 条（interrupted，按未判定，各占 1 次预算）
+    · 试跑上限 <strong>40</strong>（沿用原上限）
+    · 剩余预算约 <strong>39</strong> 次。
+    原任务号、原目标与原顺序、已落盘记录与判定均保持不变。</p>
+</div>
+
+
+<div class="card">
+  <h1>任务 #1
+    <span class="pill reproduced">reproduced</span>
+    <span class="pill recovered-resume" title="服务重启后已自动续跑">已续跑 ×1</span>
+  </h1>
+  <p class="muted">创建于 2026-12-04T08:10:31+00:00 · 更新于 2026-12-04T08:10:33+00:00
+    · 试跑上限 40（沿用，重启不变） · 单次超时 30s
+    · 已登记试跑记录 9 条（含中断记录）</p>
+  <table>
+    <tr><th style="width:160px">目标用例</th>
+      <td class="mono">tests.test_d_billing.TestBillingReport.test_06_billing_report_has_no_account</td></tr>
+    <tr><th>原始前置顺序</th>
+      <td class="mono">tests.test_a_noise.TestNoise.test_01_sanity → tests.test_a_noise.TestNoise.test_02_string_ops → tests.test_a_noise.TestNoise.test_03_resets_own_state → tests.test_b_envsetup.TestEnvSetup.test_04_bootstraps_environment → tests.test_c_account.TestAccountCreation.test_05_creates_account</td></tr>
+    
+    <tr><th>基线失败断言指纹</th>
+      <td><div class="fp mono">tests/test_d_billing.py:18
+AssertionError: 1 != 0 : billing report must start with zero accounts</div></td></tr>
+    
+    
+    <tr><th>最短复现序列
+      <span class="badge-ok">已确认 · 逐项验证完成</span>
+    </th>
+      <td>
+        <div class="seq mono">
+          
+            tests.test_b_envsetup.TestEnvSetup.test_04_bootstraps_environment → 
+          
+            tests.test_c_account.TestAccountCreation.test_05_creates_account → 
+          
+            <span class="t">tests.test_d_billing.TestBillingReport.test_06_billing_report_has_no_account</span>
+            
+          
+        </div>
+        <div class="muted">共 3 个用例（含目标）；
+          该序列中的目标已在试跑中确认于上方原断言指纹处失败。
+          
+        </div>
+      </td></tr>
+    
+    <tr><th>说明</th><td>Shortest reproducing sequence found and every retained prefix confirmed necessary by single deletion (single-deletion verification complete).</td></tr>
+  </table>
+  
+</div>
+
+<div class="card">
+  <h2>逐项验证（对保留前置逐个单删）
+    
+      <span class="badge-ok">单删验证已完成（2/2）</span>
+    
+  </h2>
+  <p class="muted">只有所有删除都确认“未复现”，任务才会标记为
+    <code>reproduced</code>（即已逐项验证）。出现复现、未判定/中断或预算不足则该项不通过。
+    重启后已落盘的验证项直接沿用，只补做未完成的项。</p>
+  
+  <table>
+    <thead><tr><th>#</th><th>被删除的前置</th><th>删除后试跑判定</th>
+      <th>删除后是否仍复现</th><th>该前置是否必要</th></tr></thead>
+    <tbody>
+    
+      <tr>
+        <td>1</td>
+        <td class="mono">tests.test_b_envsetup.TestEnvSetup.test_04_bootstraps_environment</td>
+        <td><span class="pill not_reproduced">not_reproduced</span>
+          <div class="muted">未复现</div></td>
+        <td>未复现</td>
+        <td>
+          <span style="color:var(--ok)">必要，保留</span>
+          
+        </td>
+      </tr>
+    
+      <tr>
+        <td>2</td>
+        <td class="mono">tests.test_c_account.TestAccountCreation.test_05_creates_account</td>
+        <td><span class="pill not_reproduced">not_reproduced</span>
+          <div class="muted">未复现</div></td>
+        <td>未复现</td>
+        <td>
+          <span style="color:var(--ok)">必要，保留</span>
+          
+        </td>
+      </tr>
+    
+    </tbody>
+  </table>
+  
+</div>
+
+<div class="card">
+  <h2>试跑记录（9 次）</h2>
+  <p class="legend">
+    <span><span class="pill reproduced">reproduced</span> 目标在原断言处失败</span>
+    <span><span class="pill not_reproduced">not_reproduced</span> 目标执行但未在原断言失败</span>
+    <span><span class="pill target_not_run">target_not_run</span> 目标未执行（未判定）</span>
+    <span><span class="pill crashed">crashed</span> 进程崩溃（未判定）</span>
+    <span><span class="pill timeout">timeout</span> 超时（未判定）</span>
+    <span><span class="pill interrupted">interrupted</span> 重启中断、结果未落盘（未判定，占预算）</span>
+    <span><span class="pill pending">pending</span> 已登记、执行中</span>
+  </p>
+  <table>
+    <thead><tr><th>#</th><th>阶段</th><th>执行序列（同进程、新临时工作目录）</th>
+      <th>判定</th><th>目标结果</th><th>耗时</th><th>输出</th></tr></thead>
+    <tbody>
+    
+      <tr>
+        <td>1</td>
+        <td class="mono">baseline<div class="muted">基线（原顺序）</div></td>
+        <td class="mono" style="max-width:380px">
+          
+            tests.test_a_noise.TestNoise.test_01_sanity → 
+          
+            tests.test_a_noise.TestNoise.test_02_string_ops → 
+          
+            tests.test_a_noise.TestNoise.test_03_resets_own_state → 
+          
+            tests.test_b_envsetup.TestEnvSetup.test_04_bootstraps_environment → 
+          
+            tests.test_c_account.TestAccountCreation.test_05_creates_account → 
+          
+            <span class="t">tests.test_d_billing.TestBillingReport.test_06_billing_report_has_no_account</span>
+            
+          
+        </td>
+        <td><span class="pill interrupted">interrupted</span>
+          <div class="muted">中断：重启时结果未落盘（未判定，占 1 次预算）</div></td>
+        <td>
+          —
+          
+        </td>
+        <td class="muted">—</td>
+        <td><a class="btnlink" target="_blank"
+          href="/jobs/1/attempts/1/output">查看</a>
+          <div class="muted mono" style="max-width:150px;overflow:hidden;text-overflow:ellipsis">
+            （无工作目录）</div></td>
+      </tr>
+    
+      <tr>
+        <td>2</td>
+        <td class="mono">retry<div class="muted">重试</div></td>
+        <td class="mono" style="max-width:380px">
+          
+            tests.test_a_noise.TestNoise.test_01_sanity → 
+          
+            tests.test_a_noise.TestNoise.test_02_string_ops → 
+          
+            tests.test_a_noise.TestNoise.test_03_resets_own_state → 
+          
+            tests.test_b_envsetup.TestEnvSetup.test_04_bootstraps_environment → 
+          
+            tests.test_c_account.TestAccountCreation.test_05_creates_account → 
+          
+            <span class="t">tests.test_d_billing.TestBillingReport.test_06_billing_report_has_no_account</span>
+            
+          
+        </td>
+        <td><span class="pill reproduced">reproduced</span>
+          <div class="muted">复现：目标在原断言处失败</div></td>
+        <td>
+          fail
+          
+            <div class="muted mono">tests/test_d_billing.py:18</div>
+          
+        </td>
+        <td class="muted">0.08s</td>
+        <td><a class="btnlink" target="_blank"
+          href="/jobs/1/attempts/2/output">查看</a>
+          <div class="muted mono" style="max-width:150px;overflow:hidden;text-overflow:ellipsis">
+            /tmp/ddm-demo/vol-new/workdirs/job1/job1_a2_8lf2207s</div></td>
+      </tr>
+    
+      <tr>
+        <td>3</td>
+        <td class="mono">minimize<div class="muted">删减</div></td>
+        <td class="mono" style="max-width:380px">
+          
+            tests.test_a_noise.TestNoise.test_02_string_ops → 
+          
+            tests.test_a_noise.TestNoise.test_03_resets_own_state → 
+          
+            tests.test_b_envsetup.TestEnvSetup.test_04_bootstraps_environment → 
+          
+            tests.test_c_account.TestAccountCreation.test_05_creates_account → 
+          
+            <span class="t">tests.test_d_billing.TestBillingReport.test_06_billing_report_has_no_account</span>
+            
+          
+        </td>
+        <td><span class="pill reproduced">reproduced</span>
+          <div class="muted">复现：目标在原断言处失败</div></td>
+        <td>
+          fail
+          
+            <div class="muted mono">tests/test_d_billing.py:18</div>
+          
+        </td>
+        <td class="muted">0.06s</td>
+        <td><a class="btnlink" target="_blank"
+          href="/jobs/1/attempts/3/output">查看</a>
+          <div class="muted mono" style="max-width:150px;overflow:hidden;text-overflow:ellipsis">
+            /tmp/ddm-demo/vol-new/workdirs/job1/job1_a3_gmhgc0wb</div></td>
+      </tr>
+    
+      <tr>
+        <td>4</td>
+        <td class="mono">minimize<div class="muted">删减</div></td>
+        <td class="mono" style="max-width:380px">
+          
+            tests.test_a_noise.TestNoise.test_03_resets_own_state → 
+          
+            tests.test_b_envsetup.TestEnvSetup.test_04_bootstraps_environment → 
+          
+            tests.test_c_account.TestAccountCreation.test_05_creates_account → 
+          
+            <span class="t">tests.test_d_billing.TestBillingReport.test_06_billing_report_has_no_account</span>
+            
+          
+        </td>
+        <td><span class="pill reproduced">reproduced</span>
+          <div class="muted">复现：目标在原断言处失败</div></td>
+        <td>
+          fail
+          
+            <div class="muted mono">tests/test_d_billing.py:18</div>
+          
+        </td>
+        <td class="muted">0.06s</td>
+        <td><a class="btnlink" target="_blank"
+          href="/jobs/1/attempts/4/output">查看</a>
+          <div class="muted mono" style="max-width:150px;overflow:hidden;text-overflow:ellipsis">
+            /tmp/ddm-demo/vol-new/workdirs/job1/job1_a4_6mzhva3d</div></td>
+      </tr>
+    
+      <tr>
+        <td>5</td>
+        <td class="mono">minimize<div class="muted">删减</div></td>
+        <td class="mono" style="max-width:380px">
+          
+            tests.test_b_envsetup.TestEnvSetup.test_04_bootstraps_environment → 
+          
+            tests.test_c_account.TestAccountCreation.test_05_creates_account → 
+          
+            <span class="t">tests.test_d_billing.TestBillingReport.test_06_billing_report_has_no_account</span>
+            
+          
+        </td>
+        <td><span class="pill reproduced">reproduced</span>
+          <div class="muted">复现：目标在原断言处失败</div></td>
+        <td>
+          fail
+          
+            <div class="muted mono">tests/test_d_billing.py:18</div>
+          
+        </td>
+        <td class="muted">0.06s</td>
+        <td><a class="btnlink" target="_blank"
+          href="/jobs/1/attempts/5/output">查看</a>
+          <div class="muted mono" style="max-width:150px;overflow:hidden;text-overflow:ellipsis">
+            /tmp/ddm-demo/vol-new/workdirs/job1/job1_a5_wak8lhv0</div></td>
+      </tr>
+    
+      <tr>
+        <td>6</td>
+        <td class="mono">minimize<div class="muted">删减</div></td>
+        <td class="mono" style="max-width:380px">
+          
+            tests.test_c_account.TestAccountCreation.test_05_creates_account → 
+          
+            <span class="t">tests.test_d_billing.TestBillingReport.test_06_billing_report_has_no_account</span>
+            
+          
+        </td>
+        <td><span class="pill not_reproduced">not_reproduced</span>
+          <div class="muted">未复现</div></td>
+        <td>
+          pass
+          
+        </td>
+        <td class="muted">0.05s</td>
+        <td><a class="btnlink" target="_blank"
+          href="/jobs/1/attempts/6/output">查看</a>
+          <div class="muted mono" style="max-width:150px;overflow:hidden;text-overflow:ellipsis">
+            /tmp/ddm-demo/vol-new/workdirs/job1/job1_a6_9uqjgcw4</div></td>
+      </tr>
+    
+      <tr>
+        <td>7</td>
+        <td class="mono">minimize<div class="muted">删减</div></td>
+        <td class="mono" style="max-width:380px">
+          
+            tests.test_b_envsetup.TestEnvSetup.test_04_bootstraps_environment → 
+          
+            <span class="t">tests.test_d_billing.TestBillingReport.test_06_billing_report_has_no_account</span>
+            
+          
+        </td>
+        <td><span class="pill not_reproduced">not_reproduced</span>
+          <div class="muted">未复现</div></td>
+        <td>
+          pass
+          
+        </td>
+        <td class="muted">0.05s</td>
+        <td><a class="btnlink" target="_blank"
+          href="/jobs/1/attempts/7/output">查看</a>
+          <div class="muted mono" style="max-width:150px;overflow:hidden;text-overflow:ellipsis">
+            /tmp/ddm-demo/vol-new/workdirs/job1/job1_a7_zs4xe29l</div></td>
+      </tr>
+    
+      <tr>
+        <td>8</td>
+        <td class="mono">itemwise-verify<div class="muted">单删验证</div></td>
+        <td class="mono" style="max-width:380px">
+          
+            tests.test_c_account.TestAccountCreation.test_05_creates_account → 
+          
+            <span class="t">tests.test_d_billing.TestBillingReport.test_06_billing_report_has_no_account</span>
+            
+          
+        </td>
+        <td><span class="pill not_reproduced">not_reproduced</span>
+          <div class="muted">未复现</div></td>
+        <td>
+          pass
+          
+        </td>
+        <td class="muted">0.05s</td>
+        <td><a class="btnlink" target="_blank"
+          href="/jobs/1/attempts/8/output">查看</a>
+          <div class="muted mono" style="max-width:150px;overflow:hidden;text-overflow:ellipsis">
+            /tmp/ddm-demo/vol-new/workdirs/job1/job1_a8_kfb40rkw</div></td>
+      </tr>
+    
+      <tr>
+        <td>9</td>
+        <td class="mono">itemwise-verify<div class="muted">单删验证</div></td>
+        <td class="mono" style="max-width:380px">
+          
+            tests.test_b_envsetup.TestEnvSetup.test_04_bootstraps_environment → 
+          
+            <span class="t">tests.test_d_billing.TestBillingReport.test_06_billing_report_has_no_account</span>
+            
+          
+        </td>
+        <td><span class="pill not_reproduced">not_reproduced</span>
+          <div class="muted">未复现</div></td>
+        <td>
+          pass
+          
+        </td>
+        <td class="muted">0.06s</td>
+        <td><a class="btnlink" target="_blank"
+          href="/jobs/1/attempts/9/output">查看</a>
+          <div class="muted mono" style="max-width:150px;overflow:hidden;text-overflow:ellipsis">
+            /tmp/ddm-demo/vol-new/workdirs/job1/job1_a9_pt99kgqv</div></td>
+      </tr>
+    
+    </tbody>
+  </table>
+</div>
+</main>
+</body>
+</html>

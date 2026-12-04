@@ -30,10 +30,40 @@
 | `target_not_run` | 进程正常结束但目标用例未执行 → **未判定** |
 | `crashed` | 进程崩溃 / runner 异常 / 输出无法解析 → **未判定** |
 | `timeout` | 进程超过单次超时被杀死 → **未判定** |
+| `interrupted` | 试跑已登记（`pending`）但结果未落盘（进程被强杀/服务重启）→ **未判定，仍占 1 次预算** |
+| `pending` | 试跑行已创建、子进程正在执行（页面实时可见） |
 
 未判定结果不会被当成成功或失败用于删减，而是自动重试（最多基线 3 次、
 删减/验证各 1 次重试）；预算耗尽仍未判定则任务标 `inconclusive` 或
 `budget_exhausted`，并在页面说明。
+
+### 重启后的自动续跑（数据卷恢复）
+
+任务的所有状态都在 compose 卷 `minimizer-data`（容器内 `/data`）里：
+SQLite 库为 `/data/minimizer.db`，每次试跑的临时工作目录在
+`/data/workdirs/job<任务号>/` 下。每次试跑在**启动子进程前**就先写入一条
+`pending` 记录（持久化占用一个试跑编号与预算槽），结束后原地更新为最终判定；
+任务每完成一个删减/验证步骤都会把进度检查点写入 `jobs.checkpoint_json`。
+
+因此容器/进程被强制停止（`docker compose kill`、`down`、宿主重启、`kill -9`）
+后，只要带着原数据卷重新启动，worker 启动时会自动：
+
+1. 把所有残留 `pending` 试跑对账为 `interrupted`（中断），在试跑记录表与
+   输出中注明“重启恢复、按未判定处理、占 1 次预算”；
+2. 收回所有停在 `running` 的任务，**沿用原任务号与原 `max_attempts` 上限**，
+   按已落盘记录重建预算（每条试跑行 = 一次已用预算）与进度；
+3. 已落盘的 `reproduced/not_reproduced` 判定直接复用，从检查点（旧版本库则
+   重放试跑记录）继续未完成的基线/删减/单删验证，不新建任务、不重置上限；
+4. 任务详情页顶部显示恢复横幅（恢复次数、中断条数、剩余预算），标题旁有
+   “已续跑 ×N”标记。
+
+预算在续跑中用尽时，详情页仍列出**试跑中已确认在原断言处失败的最短序列**
+（`shortest_json` 在每次确认更短序列时即时落盘），并用徽章标明
+“预算用尽 · 已确认最短”；逐项验证卡片始终显示完成状态
+（“单删验证已完成（N/N）”或“未完成/尚未开始”），未验证项标
+`skipped_budget` 或未判定。完整修复与实测记录见
+[`docs/RECOVERY_FIX.md`](docs/RECOVERY_FIX.md)（含 21 个自测与
+强杀续跑演练证据）。
 
 ## 目录结构
 
@@ -47,7 +77,8 @@ app/                Flask 应用、执行引擎、子进程 runner、SQLite 存�
   web.py            路由与后台 worker 线程
   templates/        页面（任务构建页、任务详情页）
 samples/pollution/  可直接操作的顺序污染样例测试树
-selftests/          本项目自身的 14 个自测
+selftests/          本项目自身的 21 个自测（含重启恢复专项）
+docs/RECOVERY_FIX.md  重启自动续跑修复报告与强杀/恢复实测证据
 Dockerfile, docker-compose.yml, requirements.txt, wsgi.py
 ```
 
@@ -139,9 +170,12 @@ requirements.txt`）：
 python -m unittest discover -s selftests -t . -v
 ```
 
-14 个自测覆盖：子进程 runner 的顺序保持/指纹/未知 id、五类判定分类
+21 个自测覆盖：子进程 runner 的顺序保持/指纹/未知 id、五类判定分类
 （含真实 SIGKILL 崩溃与真实超时）、端到端最小化与逐项验证、预算耗尽、
-基线未复现短路、Flask 建任务与页面/输出接口。
+基线未复现短路、Flask 建任务与页面/输出接口，以及重启恢复专项
+（`selftests/test_recovery.py`：`pending→interrupted` 对账与预算占用、
+强杀后同号同上限续跑、旧版本库记录重放、验证中检查点续跑、预算用尽页面的
+最短序列与验证完成标记、恢复横幅渲染）。
 
 ## 设计边界（已知限制）
 

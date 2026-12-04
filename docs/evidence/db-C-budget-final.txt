@@ -1,0 +1,16 @@
+=== DB state C-budget-final (/tmp/ddm-demo/vol-budget/minimizer.db) ===
+job.id = 1
+job.status = budget_exhausted
+job.max_attempts = 4
+job.restart_count = 0
+job.baseline_fingerprint_json = {"location": "tests/test_d_billing.py:18", "exc_type": "AssertionError", "message": "1 != 0 : billing report must start with zero accounts", "signature": "tests/test_d_billing.py:18|AssertionError|1 != 0 : billing report must start with zero accounts"}
+job.shortest_json = ["tests.test_b_envsetup.TestEnvSetup.test_04_bootstraps_environment", "tests.test_c_account.TestAccountCreation.test_05_creates_account", "tests.test_d_billing.TestBillingReport.test_06_billing_report_has_no_account"]
+job.verification_json = None
+job.verification_complete = 0
+job.recovery_info_json = None
+job.note = Attempt budget exhausted before minimization and item-wise verification could finish. The sequence below is the shortest one already confirmed to fail at the original assertion; single-deletion verification has NOT completed.
+attempts (4):
+  id=1 seq=1 phase=baseline verdict=reproduced target_ran=1 57ms seq=["tests.test_a_noise.TestNoise.test_01_sanity", "tests.test_a_noise.TestNoise.test_02_string_ops", "tests.test_a_noise.TestNoise.test_03_resets_own_state", "tests.test_b_envsetup.TestEnvSetup.test_04_
+  id=2 seq=2 phase=minimize verdict=reproduced target_ran=1 56ms seq=["tests.test_a_noise.TestNoise.test_02_string_ops", "tests.test_a_noise.TestNoise.test_03_resets_own_state", "tests.test_b_envsetup.TestEnvSetup.test_04_bootstraps_environment", "tests.test_c_account.
+  id=3 seq=3 phase=minimize verdict=reproduced target_ran=1 56ms seq=["tests.test_a_noise.TestNoise.test_03_resets_own_state", "tests.test_b_envsetup.TestEnvSetup.test_04_bootstraps_environment", "tests.test_c_account.TestAccountCreation.test_05_creates_account", "test
+  id=4 seq=4 phase=minimize verdict=reproduced target_ran=1 56ms seq=["tests.test_b_envsetup.TestEnvSetup.test_04_bootstraps_environment", "tests.test_c_account.TestAccountCreation.test_05_creates_account", "tests.test_d_billing.TestBillingReport.test_06_billing_report

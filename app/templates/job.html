@@ -1,12 +1,26 @@
 {% extends "base.html" %}
 {% block title %}任务 #{{ job.id }}{% endblock %}
 {% block body %}
+{% if job.recovery %}
+<div class="card recovery-banner">
+  <h2>🔄 重启后自动续跑 · 任务 #{{ job.id }}（第 {{ job.restart_count }} 次恢复）</h2>
+  <p>{{ job.recovery.message }}</p>
+  <p class="muted">恢复时：已落盘试跑 <strong>{{ job.recovery.attempts_persisted }}</strong> 条
+    · 中断登记 <strong>{{ job.recovery.interrupted_attempts }}</strong> 条（interrupted，按未判定，各占 1 次预算）
+    · 试跑上限 <strong>{{ job.recovery.max_attempts }}</strong>（沿用原上限）
+    · 剩余预算约 <strong>{{ job.recovery.remaining_budget }}</strong> 次。
+    原任务号、原目标与原顺序、已落盘记录与判定均保持不变。</p>
+</div>
+{% endif %}
+
 <div class="card">
   <h1>任务 #{{ job.id }}
     <span class="pill {{ job.status }}">{{ job.status }}</span>
+    {% if job.restart_count %}<span class="pill recovered-resume" title="服务重启后已自动续跑">已续跑 ×{{ job.restart_count }}</span>{% endif %}
   </h1>
   <p class="muted">创建于 {{ job.created_at }} · 更新于 {{ job.updated_at }}
-    · 试跑上限 {{ job.max_attempts }} · 单次超时 {{ job.timeout_seconds }}s</p>
+    · 试跑上限 {{ job.max_attempts }}（沿用，重启不变） · 单次超时 {{ job.timeout_seconds }}s
+    · 已登记试跑记录 {{ attempts|length }} 条（含中断记录）</p>
   <table>
     <tr><th style="width:160px">目标用例</th>
       <td class="mono">{{ job.target }}</td></tr>
@@ -18,7 +32,10 @@
 {{ job.baseline_fingerprint.exc_type }}: {{ job.baseline_fingerprint.message }}</div></td></tr>
     {% endif %}
     {% if job.shortest %}
-    <tr><th>最短复现序列</th>
+    <tr><th>最短复现序列
+      {% if job.status == 'budget_exhausted' %}<span class="badge-warn">预算用尽 · 已确认最短</span>
+      {% elif job.status == 'reproduced' %}<span class="badge-ok">已确认 · 逐项验证完成</span>{% endif %}
+    </th>
       <td>
         <div class="seq mono">
           {% for s in job.shortest %}
@@ -26,22 +43,37 @@
             {% else %}{{ s }}{% endif %}{% if not loop.last %} → {% endif %}
           {% endfor %}
         </div>
-        <div class="muted">共 {{ job.shortest|length }} 个用例（含目标）</div>
+        <div class="muted">共 {{ job.shortest|length }} 个用例（含目标）；
+          该序列中的目标已在试跑中确认于上方原断言指纹处失败。
+          {% if job.status == 'budget_exhausted' %}
+            这是预算耗尽前<strong>已确认</strong>的最短序列，可能仍有可删项未及验证。
+          {% endif %}
+        </div>
       </td></tr>
     {% endif %}
     {% if job.note %}<tr><th>说明</th><td>{{ job.note }}</td></tr>{% endif %}
   </table>
   {% if job.status in ('queued', 'running') %}
-  <p class="muted" id="pollHint">页面每 {{ (poll_ms / 1000)|round(1) }} 秒自动刷新…</p>
+  <p class="muted" id="pollHint">页面每 {{ (poll_ms / 1000)|round(1) }} 秒自动刷新…
+    （若服务带数据卷重启，本页会在启动恢复后自动继续）</p>
   <script>setTimeout(() => location.reload(), {{ poll_ms }});</script>
   {% endif %}
 </div>
 
-{% if job.verification %}
 <div class="card">
-  <h2>逐项验证（对保留前置逐个单删）</h2>
+  <h2>逐项验证（对保留前置逐个单删）
+    {% if job.verification_complete %}
+      <span class="badge-ok">单删验证已完成（{{ job.verification|length }}/{{ job.verification|length }}）</span>
+    {% elif job.verification %}
+      <span class="badge-warn">单删验证未完成（已记录 {{ job.verification|length }} 项）</span>
+    {% else %}
+      <span class="badge-warn">单删验证未完成 / 尚未开始</span>
+    {% endif %}
+  </h2>
   <p class="muted">只有所有删除都确认“未复现”，任务才会标记为
-    <code>reproduced</code>（即已逐项验证）。出现复现或未判定结果则该项不通过。</p>
+    <code>reproduced</code>（即已逐项验证）。出现复现、未判定/中断或预算不足则该项不通过。
+    重启后已落盘的验证项直接沿用，只补做未完成的项。</p>
+  {% if job.verification %}
   <table>
     <thead><tr><th>#</th><th>被删除的前置</th><th>删除后试跑判定</th>
       <th>删除后是否仍复现</th><th>该前置是否必要</th></tr></thead>
@@ -50,20 +82,24 @@
       <tr>
         <td>{{ loop.index }}</td>
         <td class="mono">{{ v.removed }}</td>
-        <td><span class="pill {{ v.verdict }}">{{ v.verdict }}</span></td>
+        <td><span class="pill {{ v.verdict }}">{{ v.verdict }}</span>
+          <div class="muted">{{ v.verdict | verdict_label }}</div></td>
         <td>{{ '是（仍复现）' if v.reproduces_after_removal is true
               else ('未复现' if v.reproduces_after_removal is false else '—') }}</td>
         <td>
           {% if v.necessary is true %}<span style="color:var(--ok)">必要，保留</span>
           {% elif v.necessary is false %}<span style="color:var(--bad)">非必要</span>
-          {% else %}<span class="muted">未判定（预算不足或结果不稳定）</span>{% endif %}
+          {% else %}<span class="muted">未判定（预算不足 / 中断或结果不稳定）</span>{% endif %}
         </td>
       </tr>
     {% endfor %}
     </tbody>
   </table>
+  {% else %}
+  <p class="muted">尚无逐项验证记录：任务可能仍在基线/删减阶段，或在单删验证开始前预算已用尽/被中断。
+    上方“最短复现序列”仍是已确认在原断言处失败的序列。</p>
+  {% endif %}
 </div>
-{% endif %}
 
 <div class="card">
   <h2>试跑记录（{{ attempts|length }} 次）</h2>
@@ -73,6 +109,8 @@
     <span><span class="pill target_not_run">target_not_run</span> 目标未执行（未判定）</span>
     <span><span class="pill crashed">crashed</span> 进程崩溃（未判定）</span>
     <span><span class="pill timeout">timeout</span> 超时（未判定）</span>
+    <span><span class="pill interrupted">interrupted</span> 重启中断、结果未落盘（未判定，占预算）</span>
+    <span><span class="pill pending">pending</span> 已登记、执行中</span>
   </p>
   <table>
     <thead><tr><th>#</th><th>阶段</th><th>执行序列（同进程、新临时工作目录）</th>
@@ -81,25 +119,26 @@
     {% for a in attempts %}
       <tr>
         <td>{{ a.seq }}</td>
-        <td class="mono">{{ a.phase }}</td>
+        <td class="mono">{{ a.phase }}<div class="muted">{{ a.phase | phase_label }}</div></td>
         <td class="mono" style="max-width:380px">
           {% for s in a.sequence %}
             {% if s == job.target %}<span class="t">{{ s }}</span>
             {% else %}{{ s }}{% endif %}{% if not loop.last %} → {% endif %}
           {% endfor %}
         </td>
-        <td><span class="pill {{ a.verdict }}">{{ a.verdict }}</span></td>
+        <td><span class="pill {{ a.verdict }}">{{ a.verdict }}</span>
+          <div class="muted">{{ a.verdict | verdict_label }}</div></td>
         <td>
           {{ a.target_outcome or '—' }}
           {% if a.fingerprint %}
             <div class="muted mono">{{ a.fingerprint.location }}</div>
           {% endif %}
         </td>
-        <td class="muted">{{ (a.duration_ms / 1000)|round(2) }}s</td>
+        <td class="muted">{% if a.duration_ms is not none %}{{ (a.duration_ms / 1000)|round(2) }}s{% else %}—{% endif %}</td>
         <td><a class="btnlink" target="_blank"
           href="{{ url_for('attempt_output', job_id=job.id, attempt_id=a.id) }}">查看</a>
           <div class="muted mono" style="max-width:150px;overflow:hidden;text-overflow:ellipsis">
-            {{ a.workdir }}</div></td>
+            {{ a.workdir or '（无工作目录）' }}</div></td>
       </tr>
     {% endfor %}
     </tbody>

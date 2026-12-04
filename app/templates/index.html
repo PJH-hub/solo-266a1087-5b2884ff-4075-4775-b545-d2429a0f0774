@@ -70,7 +70,9 @@
         <td><a href="{{ url_for('job_detail', job_id=j.id) }}">{{ j.id }}</a></td>
         <td class="mono">{{ j.target }}</td>
         <td>{{ j.prefixes|length }}</td>
-        <td><span class="pill {{ j.status }}">{{ j.status }}</span></td>
+        <td><span class="pill {{ j.status }}">{{ j.status }}</span>
+          {% if j.restart_count %}<span class="pill recovered-resume" title="服务带数据卷重启后已自动续跑">续跑×{{ j.restart_count }}</span>{% endif %}
+        </td>
         <td>{{ j.shortest|length if j.shortest else '—' }}</td>
         <td class="muted">{{ j.created_at }}</td>
       </tr>
